@@ -3,7 +3,7 @@ BIN=$(BUILD_DIR)/vk
 
 
 all: $(BUILD_DIR)
-	meson compile -C $(BUILD_DIR)
+	meson compile --verbose -C $(BUILD_DIR)
 
 $(BUILD_DIR):
 	meson setup $(BUILD_DIR)
