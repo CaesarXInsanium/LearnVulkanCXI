@@ -1,20 +1,21 @@
+#include <GLFW/glfw3.h>
+#include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdint.h>
-#include <stdbool.h>
 #include <string.h>
 #include <vulkan/vulkan.h>
-#include <GLFW/glfw3.h>
 
 #include "app.h"
 #include "tools.h"
 const u32 WIDTH = 800;
 const u32 HEIGHT = 600;
 
-//GLFW key callback
+// GLFW key callback
 void processInput(GLFWwindow* window);
 
-int main(void){
+int main(void)
+{
   // GLFW INIT
   glfwInit();
   glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
@@ -26,18 +27,17 @@ int main(void){
 
   // Validation Layers
   u32 availableValidationLayerCount = 0;
-  vkEnumerateInstanceLayerProperties(&availableValidationLayerCount, NULL);
-  VkLayerProperties *availableValidationLayerPropertiesArray = 
-    alloc(availableValidationLayerCount, VkLayerProperties);
-  vkEnumerateInstanceLayerProperties(&availableValidationLayerCount, 
-                                     availableValidationLayerPropertiesArray);
+  vkEnumerateInstanceLayerProperties(&availableValidationLayerCount, NULL); // count how many layers
+  VkLayerProperties* availableValidationLayerPropertiesArray = alloc(availableValidationLayerCount, VkLayerProperties);
+  vkEnumerateInstanceLayerProperties(&availableValidationLayerCount,
+      availableValidationLayerPropertiesArray); // copy everything to availableValidationLayerPropertiesArray
 
   printf("Validation  Layers Available: %d\n", availableValidationLayerCount);
-  char** validationLayerNames = 
-    (char **)malloc(sizeof(char *) * availableValidationLayerCount);
-  for(u32 i = 0; i < availableValidationLayerCount;i++){
+  char** validationLayerNames = (char**)malloc(sizeof(char*) * availableValidationLayerCount);
+  for (size_t i = 0; i < availableValidationLayerCount; i++) {
     VkLayerProperties layer = availableValidationLayerPropertiesArray[i];
-    validationLayerNames[i] = (char *)malloc(1 + strlen(layer.layerName));
+    size_t size_len = strlen(layer.layerName);
+    validationLayerNames[i] = (char*)malloc(size_len);
     strcpy(validationLayerNames[i], layer.layerName);
     printf("Layer: %s\n", layer.layerName);
   }
@@ -46,10 +46,11 @@ int main(void){
   VkApplicationInfo appInfo;
   appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
   appInfo.pApplicationName = "LearningVulkan";
-  appInfo.applicationVersion = VK_MAKE_VERSION(0,0,1);
+  appInfo.applicationVersion = VK_MAKE_VERSION(0, 0, 1);
   appInfo.pEngineName = "No Engine";
-  appInfo.engineVersion = VK_MAKE_VERSION(0,0,1);
+  appInfo.engineVersion = VK_MAKE_VERSION(0, 0, 1);
   appInfo.apiVersion = VK_API_VERSION_1_3;
+  appInfo.pNext = NULL;
 
   VkInstanceCreateInfo createInfo;
   createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
@@ -58,29 +59,24 @@ int main(void){
   createInfo.pApplicationInfo = &appInfo;
   createInfo.enabledExtensionCount = extensionCount;
   createInfo.ppEnabledExtensionNames = glfwExtensions;
-  #ifndef NDEBUG
   createInfo.enabledLayerCount = availableValidationLayerCount;
-  createInfo.ppEnabledLayerNames = (const char * const*)validationLayerNames;
-  puts("Validation Layers Enabled");
-  #else
-  createInfo.enabledLayerCount = 0;
-  createInfo.ppEnabledLayerNames = NULL;
-  #endif
+  createInfo.ppEnabledLayerNames = (const char * const *)validationLayerNames;
+
+  // instance creation
   VkInstance instance;
   VkResult result = vkCreateInstance(&createInfo, NULL, &instance);
   describeVkResult(result);
   // Deallocate Stuff Created for VkInstance creation
-  for(u32 i = 0; i < availableValidationLayerCount; i++){
+  for (u32 i = 0; i < availableValidationLayerCount; i++) {
     free(validationLayerNames[i]);
   }
   free(validationLayerNames);
   free(availableValidationLayerPropertiesArray);
 
-  if(result != VK_SUCCESS){
+  if (result != VK_SUCCESS) {
     puts("VkInstance Failed to be created.");
-    goto instance; 
+    goto instance;
   }
-
 
   // Building the Application
   App app = {
@@ -89,24 +85,23 @@ int main(void){
   };
 
   // MAIN LOOP
-  while(!glfwWindowShouldClose(window)){
+  while (!glfwWindowShouldClose(window)) {
     glfwPollEvents();
     // for now this function sets the window to should close
     processInput(window);
   }
-  instance:
+instance:
   // (instance, allocatorCallbacks)
-    vkDestroyInstance(instance, NULL);
+  vkDestroyInstance(instance, NULL);
   glfwDestroyWindow(app.window);
   glfwTerminate();
   return EXIT_SUCCESS;
 }
 
-void processInput(GLFWwindow *window) {
+void processInput(GLFWwindow* window)
+{
   if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
     glfwSetWindowShouldClose(window, GLFW_TRUE);
 }
 
-void describeVkResult(VkResult re){
-  printf("Code: %d\n", re);
-}
+void describeVkResult(VkResult re) { printf("Code: %d\n", re); }

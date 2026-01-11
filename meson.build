@@ -1,4 +1,3 @@
-
 project(
   'vulkan_learning',
   'c',
@@ -19,7 +18,8 @@ deps = [
 ]
 
 sources = [
-  'src/main.c'
+  'src/main.c',
+  'src/debug.c'
 ]
 
 vk = executable(
