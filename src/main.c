@@ -7,22 +7,24 @@
 #include <vulkan/vulkan.h>
 
 #include "app.h"
+#include "common.h"
 #include "tools.h"
-const u32 WIDTH = 800;
-const u32 HEIGHT = 600;
-
-// GLFW key callback
-void processInput(GLFWwindow* window);
+#include "vkhelper.h"
 
 int main(void)
 {
-  // GLFW INIT
-  glfwInit();
-  glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-  glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-  GLFWwindow* window = glfwCreateWindow(WIDTH, HEIGHT, "Vulkan Window", NULL, NULL);
+  AppConfig config;
+  config.width = 800;
+  config.height = 600;
+  config.name = "Vulkan Window";
+
+  App app;
+  app_init(&app, config);
+
+  // Vulkan Extensions. Different  from 
   u32 extensionCount = 0;
   // use vkEnumerateInstanceExtensionProperties to filter and select by hand
+  // glfw extensions are good enough
   const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&extensionCount);
 
   // Validation Layers
@@ -60,7 +62,7 @@ int main(void)
   createInfo.enabledExtensionCount = extensionCount;
   createInfo.ppEnabledExtensionNames = glfwExtensions;
   createInfo.enabledLayerCount = availableValidationLayerCount;
-  createInfo.ppEnabledLayerNames = (const char * const *)validationLayerNames;
+  createInfo.ppEnabledLayerNames = (const char* const*)validationLayerNames;
 
   // instance creation
   VkInstance instance;
@@ -75,22 +77,20 @@ int main(void)
 
   if (result != VK_SUCCESS) {
     puts("VkInstance Failed to be created.");
-    goto instance;
+    goto cleanup;
   }
 
-  // Building the Application
-  App app = {
-    .window = window,
-    .instance = instance,
-  };
-
+  // TODO set window callback
+  // TODO clear color
+  // TODO set resize callback
   // MAIN LOOP
-  while (!glfwWindowShouldClose(window)) {
+  while (!glfwWindowShouldClose(app.window)) {
     glfwPollEvents();
+    process_input(app.window);
     // for now this function sets the window to should close
-    processInput(window);
+    // TODO set focused window
   }
-instance:
+cleanup:
   // (instance, allocatorCallbacks)
   vkDestroyInstance(instance, NULL);
   glfwDestroyWindow(app.window);
@@ -98,10 +98,5 @@ instance:
   return EXIT_SUCCESS;
 }
 
-void processInput(GLFWwindow* window)
-{
-  if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-    glfwSetWindowShouldClose(window, GLFW_TRUE);
-}
 
 void describeVkResult(VkResult re) { printf("Code: %d\n", re); }

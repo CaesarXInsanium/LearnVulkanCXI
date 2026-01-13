@@ -19,7 +19,8 @@ deps = [
 
 sources = [
   'src/main.c',
-  'src/debug.c'
+  'src/debug.c',
+  'src/app.c'
 ]
 
 vk = executable(

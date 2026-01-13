@@ -5,22 +5,19 @@
 #include <vulkan/vulkan.h>
 #include <GLFW/glfw3.h>
 
-typedef uint8_t byte;
-typedef uint32_t u32;
-typedef int32_t i32;
-
 typedef struct {
-  size_t size;
-  byte *data;
-} Buffer;
+  size_t width;
+  size_t height;
+  char *name;
+  size_t namelen;
+} AppConfig;
 
-Buffer newBuffer(size_t size);
-
+// only hold information relevant for application no rendering
 typedef struct {
   GLFWwindow* window;
-  VkInstance instance;
 } App;
 
-void describeVkResult(VkResult re);
+void app_init(App *app, AppConfig config);
 
+void process_input(GLFWwindow* window);
 #endif
