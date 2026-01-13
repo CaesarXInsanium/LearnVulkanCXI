@@ -21,28 +21,12 @@ int main(void)
   App app;
   app_init(&app, config);
 
-  // Vulkan Extensions. Different  from 
+  // Vulkan Extensions.
   u32 extensionCount = 0;
   // use vkEnumerateInstanceExtensionProperties to filter and select by hand
+  // use the code for adding validation layers.
   // glfw extensions are good enough
   const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&extensionCount);
-
-  // Validation Layers
-  u32 availableValidationLayerCount = 0;
-  vkEnumerateInstanceLayerProperties(&availableValidationLayerCount, NULL); // count how many layers
-  VkLayerProperties* availableValidationLayerPropertiesArray = alloc(availableValidationLayerCount, VkLayerProperties);
-  vkEnumerateInstanceLayerProperties(&availableValidationLayerCount,
-      availableValidationLayerPropertiesArray); // copy everything to availableValidationLayerPropertiesArray
-
-  printf("Validation  Layers Available: %d\n", availableValidationLayerCount);
-  char** validationLayerNames = (char**)malloc(sizeof(char*) * availableValidationLayerCount);
-  for (size_t i = 0; i < availableValidationLayerCount; i++) {
-    VkLayerProperties layer = availableValidationLayerPropertiesArray[i];
-    size_t size_len = strlen(layer.layerName);
-    validationLayerNames[i] = (char*)malloc(size_len);
-    strcpy(validationLayerNames[i], layer.layerName);
-    printf("Layer: %s\n", layer.layerName);
-  }
 
   // VULKAN
   VkApplicationInfo appInfo;
@@ -54,29 +38,40 @@ int main(void)
   appInfo.apiVersion = VK_API_VERSION_1_3;
   appInfo.pNext = NULL;
 
-  VkInstanceCreateInfo createInfo;
-  createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
-  createInfo.pNext = NULL;
-  createInfo.flags = 0;
-  createInfo.pApplicationInfo = &appInfo;
-  createInfo.enabledExtensionCount = extensionCount;
-  createInfo.ppEnabledExtensionNames = glfwExtensions;
-  createInfo.enabledLayerCount = availableValidationLayerCount;
-  createInfo.ppEnabledLayerNames = (const char* const*)validationLayerNames;
+  VkInstanceCreateInfo create_info;
+  create_info.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+  create_info.pNext = NULL;
+  create_info.flags = 0;
+  create_info.pApplicationInfo = &appInfo;
+  // extensions
+  create_info.enabledExtensionCount = extensionCount;
+  create_info.ppEnabledExtensionNames = glfwExtensions;
+  // validation layers
+  vkcreateinfo_val_layers(&create_info);
 
-  // instance creation
+  // Instance creation
   VkInstance instance;
-  VkResult result = vkCreateInstance(&createInfo, NULL, &instance);
+  VkResult result = vkCreateInstance(&create_info, NULL, &instance);
   describeVkResult(result);
-  // Deallocate Stuff Created for VkInstance creation
-  for (u32 i = 0; i < availableValidationLayerCount; i++) {
-    free(validationLayerNames[i]);
-  }
-  free(validationLayerNames);
-  free(availableValidationLayerPropertiesArray);
-
+  
   if (result != VK_SUCCESS) {
     puts("VkInstance Failed to be created.");
+    goto cleanup;
+  }
+  
+  //Physical Device
+  VkPhysicalDevice physical_device = VK_NULL_HANDLE;
+  u32 device_count = 0;
+  vkEnumeratePhysicalDevices(instance, &device_count, NULL);
+  VkPhysicalDevice *available_devices = calloc(device_count, sizeof(VkPhysicalDevice));
+  for(u32 i = 0; i < device_count ; i++){
+    if (is_device_suitable(available_devices[i])){
+      physical_device = available_devices[i];
+      break;
+    }
+  }
+  if (physical_device == VK_NULL_HANDLE){
+    puts("Failed to find Valid GPU");
     goto cleanup;
   }
 
@@ -97,6 +92,5 @@ cleanup:
   glfwTerminate();
   return EXIT_SUCCESS;
 }
-
 
 void describeVkResult(VkResult re) { printf("Code: %d\n", re); }
